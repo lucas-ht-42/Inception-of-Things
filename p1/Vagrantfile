@@ -1,0 +1,43 @@
+Vagrant.configure("2") do |config|
+  config.vm.box = "hashicorp/bionic64"
+
+  k3s_token = "secret"
+
+  virtualbox_config = Proc.new do |vb|
+    vb.memory = 1024
+    vb.cpus = 1
+  end
+
+  config.vm.define "lhuttS" do |control|
+    control.vm.provider :virtualbox, &virtualbox_config
+
+    control.vm.hostname = "lhuttS"
+    control.vm.network "private_network", ip: "192.168.56.110"
+
+    control.vm.provision "shell", inline: <<-SHELL
+        curl -sfL https://get.k3s.io | sh -s -          \
+          server                                        \
+          --token "#{k3s_token}"                        \
+          --node-name "control"                         \
+          --disable traefik                             \
+          --write-kubeconfig-mode=644                   \
+          --flannel-iface=eth1
+      SHELL
+  end
+
+  config.vm.define "lhuttSW" do |node1|
+    node1.vm.provider :virtualbox, &virtualbox_config
+
+    node1.vm.hostname = "lhuttSW"
+    node1.vm.network "private_network", ip: "192.168.56.111"
+
+    node1.vm.provision "shell", inline: <<-SHELL
+        curl -sfL https://get.k3s.io | sh -s -          \
+          agent                                         \
+          --token "#{k3s_token}"                        \
+          --server "https://192.168.56.110:6443"        \
+          --node-name "node1"                           \
+          --flannel-iface=eth1
+      SHELL
+  end
+end
