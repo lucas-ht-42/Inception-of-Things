@@ -1,0 +1,44 @@
+global:
+  edition: ce
+  ingress:
+    configureCertmanager: false
+    class: "nginx"
+    tls:
+      enabled: false
+  hosts:
+    domain: gitlab.local
+    https: false
+    gitlab:
+      name: gitlab.local
+      https: false
+
+nginx-ingress:
+  enabled: true
+  controller:
+    config:
+      ssl-redirect: false
+
+certmanager:
+  install: false
+
+prometheus:
+  install: false
+
+gitlab-runner:
+  install: false
+
+gitlab:
+  webservice:
+    minReplicas: 1
+    maxReplicas: 1
+  sidekiq:
+    minReplicas: 1
+    maxReplicas: 1
+  gitlab-shell:
+    minReplicas: 1
+    maxReplicas: 1
+
+registry:
+  hpa:
+    minReplicas: 1
+    maxReplicas: 1
