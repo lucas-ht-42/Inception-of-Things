@@ -188,7 +188,7 @@ dependencies
 generate_token gitlab_root_token "${GITLAB_ROOT_USERNAME}" "${GITLAB_ROOT_PASSWORD}"
 
 create_user user_id "${gitlab_root_token}" "${GITLAB_USER_EMAIL}" "${GITLAB_USER_USERNAME}" "${GITLAB_USER_NAME}" "${GITLAB_USER_PASSWORD}"
-warn "Access GitLab with username '${BOLD}${GITLAB_USER_USERNAME}${NO_COLOR}${YELLOW}' and password '${BOLD}${GITLAB_USER_PASSWORD}${NO_COLOR}${YELLOW}'."
+important "Access GitLab with username '${BOLD}${GITLAB_USER_USERNAME}${NO_COLOR}${MAGENTA}' and password '${BOLD}${GITLAB_USER_PASSWORD}${NO_COLOR}${MAGENTA}'."
 
 generate_token gitlab_user_token "${GITLAB_USER_USERNAME}" "${GITLAB_USER_PASSWORD}"
 

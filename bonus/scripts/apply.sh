@@ -5,7 +5,7 @@ function create_cluster() {
     run k3d cluster delete --all || { error "Failed to delete existing cluster"; exit 1; }
 
     info "Creating cluster..."
-    run k3d cluster create cluster \
+    run k3d cluster create cluster    \
         --port '8080:80@loadbalancer' \
         --wait || { error "Failed to create cluster"; exit 1; }
 
@@ -25,11 +25,17 @@ function create_namespace() {
 function apply_domain() {
     info "Creating domaines..."
 
-    echo "127.0.0.1       dev.local"    | sudo tee -a /etc/hosts
-    echo "127.0.0.1       argocd.local" | sudo tee -a /etc/hosts
-    echo "127.0.0.1       gitlab.local" | sudo tee -a /etc/hosts
+    if ! grep -qF -- "dev.local" /etc/hosts; then
+        echo "127.0.0.1       dev.local"    | sudo tee -a /etc/hosts
+    fi
+    if ! grep -qF -- "argocd.local" /etc/hosts; then
+        echo "127.0.0.1       argocd.local"    | sudo tee -a /etc/hosts
+    fi
+    if ! grep -qF -- "gitlab.local" /etc/hosts; then
+        echo "127.0.0.1       gitlab.local"    | sudo tee -a /etc/hosts
+    fi
 
-    success "Domaines created successfully.\n"
+    success "Domains created successfully.\n"
 }
 
 function install_argocd() {
@@ -66,8 +72,8 @@ function install_argocd() {
     success "ArgoCD installed successfully."
 
     ARGOCD_PASSWORD=$(kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath="{.data.password}" | base64 -d)
-    warn "Access ArgoCD at ${BOLD}http://argocd.local:8080${NO_COLOR}${YELLOW} with username '${BOLD}admin${NO_COLOR}${YELLOW}' and password '${BOLD}${ARGOCD_PASSWORD}${NO_COLOR}${YELLOW}'."
-    warn "Access the application at ${BOLD}http://dev.local:8080${NO_COLOR}${YELLOW}.\n"
+    important "Access ArgoCD at ${BOLD}http://argocd.local:8080${NO_COLOR}${MAGENTA} with username '${BOLD}admin${NO_COLOR}${MAGENTA}' and password '${BOLD}${ARGOCD_PASSWORD}${NO_COLOR}${MAGENTA}'."
+    important "Access the application at ${BOLD}http://dev.local:8080${NO_COLOR}${MAGENTA}.\n"
 }
 
 function install_gitlab() {
@@ -91,7 +97,7 @@ function install_gitlab() {
     success "GitLab installed successfully."
 
     GITLAB_PASSWORD=$(kubectl get secret gitlab-gitlab-initial-root-password -n gitlab -o jsonpath="{.data.password}" | base64 -d)
-    warn "Access GitLab at ${BOLD}http://gitlab.local:8080${NO_COLOR}${YELLOW} with username '${BOLD}root${NO_COLOR}${YELLOW}' and password '${BOLD}${GITLAB_PASSWORD}${NO_COLOR}${YELLOW}'."
+    important "Access GitLab at ${BOLD}http://gitlab.local:8080${NO_COLOR}${MAGENTA} with username '${BOLD}root${NO_COLOR}${MAGENTA}' and password '${BOLD}${GITLAB_PASSWORD}${NO_COLOR}${MAGENTA}'."
 }
 
 source ./format.sh --source-only

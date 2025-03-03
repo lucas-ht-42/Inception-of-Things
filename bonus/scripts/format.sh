@@ -4,22 +4,29 @@ RED="$(tput setaf 1)"
 GREEN="$(tput setaf 2)"
 YELLOW="$(tput setaf 3)"
 BLUE="$(tput setaf 4)"
+MAGENTA="$(tput setaf 5)"
+CYAN="$(tput setaf 6)"
+WHITE="$(tput setaf 7)"
 NO_COLOR="$(tput sgr0)"
 
 info() {
-    printf '%b\n' "${BOLD}${GREY}>${NO_COLOR} $*"
+    printf '%b\n' "${BOLD}${GREY}$(echo -e '\u00BB')${NO_COLOR} $*"
 }
 
 warn() {
-    printf '%b\n' "${YELLOW}! $*${NO_COLOR}"
+    printf '%b\n' "${BOLD}${YELLOW}$(echo -e '\u26A0')${NO_COLOR} ${YELLOW}$*"
+}
+
+important() {
+    printf '%b\n' "${BOLD}${MAGENTA}$(echo -e '\u2139')${NO_COLOR} ${MAGENTA}$*"
 }
 
 error() {
-    printf '%b\n' "${RED}x $*${NO_COLOR}" >&2
+    printf '%b\n' "${BOLD}${RED}$(echo -e '\u0078')${NO_COLOR} ${RED}$*" >&2
 }
 
 success() {
-    printf '%b\n' "${GREEN}✓${NO_COLOR} $*"
+    printf '%b\n' "${BOLD}${GREEN}$(echo -e '\u2713')${NO_COLOR} $*"
 }
 
 trim() {
@@ -47,17 +54,21 @@ run() {
     fi
     local cmd_str="${cmd_array[*]}"
 
-    tput sc; tput civis
+    tput civis; tput rmam
     trap 'tput cnorm' EXIT
+    trap 'tput smam' EXIT
 
     local logs=()
     local start_time=$(date +%s.%N)
+    local frame_height=0
+    local frame_updated_at=$(date +%s.%N)
 
     update_display() {
         local show_logs=${1:-true}
-        local symbol=${2:-"→"}
-        local color_symbol=${3:-${BLUE}}
-        local color_text=${4:-${BLUE}}
+        local color_symbol=${2:-${CYAN}}
+        local color_text=${3:-${CYAN}}
+        local symbol_title=${4:-"$(echo -e '\u2192')"}
+        local symbol_log=${4:-"$(echo -e '\u00BB')"}
 
         local frame
         local width=$(tput cols)
@@ -65,12 +76,13 @@ run() {
 
         local current_time=$(date +%s.%N)
         local elapsed=$(echo "${current_time} - ${start_time}" | bc)
-        local timer_text=$(printf "${GREY}(%06.2fs)${NO_COLOR}" "${elapsed}")
+        local timer_format=$(printf "(%02.1fs)" "${elapsed}")
+        local timer_text=$(printf "${GREY}%s${NO_COLOR}" "${timer_format}")
 
-        local cmd_trimmed=$(trim "${cmd_str}" $(( width - 12 )))
-        local cmd_text=$(printf "${BOLD}${color_symbol}${symbol}${NO_COLOR} ${color_text}%s${NO_COLOR}" "$cmd_trimmed")
+        local cmd_trimmed=$(trim "${cmd_str}" $(( width - ${#timer_format} - 3 )))
+        local cmd_text=$(printf "${BOLD}${color_symbol}${symbol_title}${NO_COLOR} ${color_text}%s${NO_COLOR}" "$cmd_trimmed")
 
-        local pad=$(printf '%*s' "$(( width - 11 - ${#cmd_trimmed} ))" '')
+        local pad=$(printf '%*s' "$(( width - ${#cmd_trimmed} - ${#timer_format} - 2 ))" '')
 
         frame=$(printf "%s%s%s" "${cmd_text}" "${pad}" "${timer_text}")"\n"
 
@@ -80,7 +92,8 @@ run() {
             fi
 
             for log in "${logs[@]}"; do
-                frame+=$(printf "${BOLD}${GREY}>${NO_COLOR} %s" "${log}")"\n"
+                local log_trimmed=$(trim "${log}" $(( width - 2 )))
+                frame+=$(printf "${BOLD}${GREY}${symbol_log}${NO_COLOR} %s" "${log_trimmed}")"\n"
             done
 
             if [ ${#logs[@]} -gt 0 ]; then
@@ -88,8 +101,12 @@ run() {
             fi
         fi
 
-        tput rc; tput ed
+        if (( frame_height > 0 )); then
+            tput cuu ${frame_height}; tput ed
+        fi
+
         printf "%b" "${frame}"
+        frame_height=$(printf "%b" "$frame" | wc -l)
     }
 
     coproc process { "${cmd_array[@]}" 2>&1; }
@@ -104,10 +121,17 @@ run() {
     }
 
     while kill -0 "$pid" 2>/dev/null; do
-        if read -r -t 0.005 -u "$fd" line 2>/dev/null; then
+        if read -r -t 0.01 -u "$fd" line 2>/dev/null; then
             append_logs "${line}"
         fi
-        update_display
+
+        local now=$(date +%s.%N)
+        local elapsed=$(echo "${now} - ${frame_updated_at}" | bc)
+
+        if (( $(echo "${elapsed} >= 0.05" | bc -l) )); then
+            update_display
+            frame_updated_at=${now}
+        fi
     done
 
     # Read any remaining output after the process exits
@@ -120,11 +144,11 @@ run() {
     local exit_status=$?
 
     if [ $exit_status -eq 0 ]; then
-        update_display false "✓" "${GREEN}" ${NO_COLOR}
+        update_display false "${GREEN}" ${NO_COLOR} $(echo -e '\u2713')
     else
-        update_display true "x" "${RED}" "${RED}"
+        update_display true "${RED}" "${RED}" $(echo -e '\u0078')
     fi
 
-    tput cnorm
+    tput cnorm; tput smam
     return $exit_status
 }

@@ -52,11 +52,13 @@ function install_kubectl() {
         return 0
     fi
 
+    local temp_file=$(mktemp)
+
     info "Downloading kubectl..."
-    run curl -fsSL -o /tmp/kubectl https://dl.k8s.io/release/v1.32.0/bin/linux/amd64/kubectl || { error "Failed to download kubectl"; exit 1; }
+    run curl -fsSL -o "${temp_file}" https://dl.k8s.io/release/v1.32.0/bin/linux/amd64/kubectl || { error "Failed to download kubectl"; exit 1; }
 
     info "Installing kubectl"
-    run sudo install -o root -g root -m 0755 /tmp/kubectl /usr/local/bin/kubectl || { error "Failed to install kubectl"; exit 1; }
+    run sudo install -o root -g root -m 0755 "${temp_file}" /usr/local/bin/kubectl || { error "Failed to install kubectl"; exit 1; }
 
     if kubectl > /dev/null 2>&1; then
         success "kubectl installed successfully.\n"
@@ -73,14 +75,16 @@ function install_k3d() {
         return 0
     fi
 
+    local temp_file=$(mktemp)
+
     info "Downloading k3d installation script..."
-    run curl -fsSL -o /tmp/get_k3d.sh https://raw.githubusercontent.com/k3d-io/k3d/main/install.sh || { error "Failed to download k3d installation script."; exit 1; }
+    run curl -fsSL -o "${temp_file}" https://raw.githubusercontent.com/k3d-io/k3d/main/install.sh || { error "Failed to download k3d installation script."; exit 1; }
 
     info "Changing permissions for k3d installation script"
-    chmod 700 /tmp/get_k3d.sh
+    chmod 700 "${temp_file}"
 
     info "Installing k3d..."
-    run /tmp/get_k3d.sh || { error "Failed to install k3d"; exit 1; }
+    run "${temp_file}" || { error "Failed to install k3d"; exit 1; }
 
     if k3d > /dev/null 2>&1; then
         success "k3d installed successfully.\n"
@@ -97,14 +101,16 @@ function install_helm() {
         return 0
     fi
 
+    local temp_file=$(mktemp)
+
     info "Downloading Helm installation script..."
-    run curl -fsSL -o /tmp/get_helm.sh https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 || { error "Failed to download Helm installation script."; exit 1; }
+    run curl -fsSL -o "${temp_file}" https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 || { error "Failed to download Helm installation script."; exit 1; }
 
     info "Changing permissions for Helm installation script"
-    chmod 700 /tmp/get_helm.sh
+    chmod 700 "${temp_file}"
 
     info "Installing Helm..."
-    run /tmp/get_helm.sh
+    run "${temp_file}"
 
     if helm > /dev/null 2>&1; then
         success "Helm installed successfully."
