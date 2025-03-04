@@ -19,7 +19,7 @@ spec:
     spec:
       containers:
         - name: app-two
-          image: l60039177/lhutt-iot-app2:1.0.0
+          image: lhutt42/lhutt-iot-app-two:1.0.0
           imagePullPolicy: Always
           ports:
             - name: web

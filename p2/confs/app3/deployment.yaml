@@ -19,7 +19,7 @@ spec:
     spec:
       containers:
         - name: app-three
-          image: l60039177/lhutt-iot-app3:1.0.0
+          image: lhutt42/lhutt-iot-app-three:1.0.0
           imagePullPolicy: Always
           ports:
             - name: web
